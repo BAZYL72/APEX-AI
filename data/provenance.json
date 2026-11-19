@@ -1,0 +1,28 @@
+{
+  "verified_on": "2026-11-15",
+  "repository": "https://github.com/TUMFTM/racetrack-database",
+  "metadata_source": "https://api.github.com/repos/TUMFTM/racetrack-database/contents/tracks",
+  "license": "LGPL-3.0",
+  "license_source": "https://github.com/TUMFTM/racetrack-database/blob/master/LICENSE",
+  "original_download_date": null,
+  "download_date_note": "The supplied files predate this implementation; their original download date was not recorded.",
+  "verification_method": "Git blob SHA-1 calculated from local bytes and compared with GitHub contents-directory metadata. No raw dataset was fetched.",
+  "files": [
+    {
+      "path": "data/raw/Monza.csv",
+      "source_url": "https://github.com/TUMFTM/racetrack-database/blob/master/tracks/Monza.csv",
+      "git_blob_sha1": "6d32bc7bb35d5fc8e85222dd499af11442562f82",
+      "upstream_git_blob_sha1": "6d32bc7bb35d5fc8e85222dd499af11442562f82",
+      "sha256": "4b5993986e67950df1b89efa03a4df02127f07b7213985917f0bad27ad3d48b6",
+      "matches_upstream": true
+    },
+    {
+      "path": "data/raw/Spielberg.csv",
+      "source_url": "https://github.com/TUMFTM/racetrack-database/blob/master/tracks/Spielberg.csv",
+      "git_blob_sha1": "2142560d8be62ef4cb2c358d182f866a283f3529",
+      "upstream_git_blob_sha1": "2142560d8be62ef4cb2c358d182f866a283f3529",
+      "sha256": "277b2854c4323021b10b6b63ebfe6a6cc971f494c0728202e910d67d7d65dc8c",
+      "matches_upstream": true
+    }
+  ]
+}

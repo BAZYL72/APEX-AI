@@ -1,0 +1,5 @@
+﻿# Phase 1 V is a sample-summed mixed-unit feasibility score.
+# A representative aggregate excess V=0.001 costs 1 second.
+penalty_weight: 1000.0
+calibration_fraction: 0.0075
+calibration_reference: spielberg

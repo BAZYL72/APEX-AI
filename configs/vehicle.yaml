@@ -1,0 +1,11 @@
+# Simplified simulation parameters. Existing Phase 0 numeric values retained.
+mu: 1.6                  # dimensionless base tyre grip
+g: 9.81                 # m/s^2 gravity
+max_accel: 12.0           # m/s^2 propulsion acceleration before drag
+max_brake: 16.0           # m/s^2 braking before drag
+drag_coeff: 0.0001       # 1/m, drag deceleration = coefficient * speed^2
+downforce_k: 0.00002     # s^2/m^2, grip multiplier = 1 + k * speed^2
+v_max: 95.0               # m/s speed cap
+kappa_max: 0.1            # 1/m maximum allowed path curvature
+margin: 1.0               # m reserved on each track side
+smoothness_weight: 692.87092859104519    # s*m, frozen Spielberg calibration at 0.75%

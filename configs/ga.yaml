@@ -1,0 +1,12 @@
+population_size: 20
+initial_sigma: 0.3
+selection: tournament
+tournament_size: 3
+crossover: blend
+crossover_rate: 0.9
+blend_alpha: 0.3
+mutation_rate: 0.1
+mutation_sigma: 0.15
+minimum_mutation_sigma: 0.02
+decreasing_mutation: true
+elitism: 2

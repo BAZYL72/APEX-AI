@@ -1,0 +1,4 @@
+initial_sigma: 0.3
+neighbour_sigma: 0.1
+modified_genes: 3
+stagnation_threshold: 200
