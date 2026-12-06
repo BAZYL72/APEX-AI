@@ -1,10 +1,10 @@
 import threading
 import numpy as np
 import pytest
-from optimisers import HillClimbing, SimulatedAnnealing, GeneticAlgorithm
-from fitness import Fitness
-from test_tracks import create_circle_track
-from vehicle import VehicleModel
+from apexline.optimisers import HillClimbing, SimulatedAnnealing, GeneticAlgorithm
+from apexline.fitness import Fitness
+from apexline.test_tracks import create_circle_track
+from apexline.vehicle import VehicleModel
 
 CLASSES=[HillClimbing,SimulatedAnnealing,GeneticAlgorithm]
 

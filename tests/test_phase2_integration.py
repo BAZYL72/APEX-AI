@@ -1,10 +1,10 @@
 import numpy as np
 import pytest
-from baselines import load_processed_track
-from fitness import Fitness
-from optimisers import HillClimbing, SimulatedAnnealing, GeneticAlgorithm
-from test_tracks import create_circle_track
-from vehicle import VehicleModel
+from apexline.baselines import load_processed_track
+from apexline.fitness import Fitness
+from apexline.optimisers import HillClimbing, SimulatedAnnealing, GeneticAlgorithm
+from apexline.test_tracks import create_circle_track
+from apexline.vehicle import VehicleModel
 
 
 @pytest.mark.parametrize('cls',[HillClimbing,SimulatedAnnealing,GeneticAlgorithm])

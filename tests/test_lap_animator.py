@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
-from track import Path,geometry
-from gui.lap_animator import LapTrajectory,LapAnimator
-from baselines import load_processed_track
-from vehicle import VehicleModel
+from apexline.track import Path,geometry
+from apexline.gui.lap_animator import LapTrajectory,LapAnimator
+from apexline.baselines import load_processed_track
+from apexline.vehicle import VehicleModel
 
 
 def trajectory(closed=True,speeds=None):

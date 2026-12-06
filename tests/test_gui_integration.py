@@ -3,9 +3,9 @@ import time
 import tkinter as tk
 import numpy as np
 import pytest
-from gui.app import RacingApp
-from gui.models import RunRequest,LABELS
-from gui.results_loader import ResultsLoader
+from apexline.gui.app import RacingApp
+from apexline.gui.models import RunRequest,LABELS
+from apexline.gui.results_loader import ResultsLoader
 
 
 def pump(app,predicate,timeout=20):
@@ -28,7 +28,7 @@ def pump(app,predicate,timeout=20):
 @pytest.fixture
 def app(monkeypatch,phase3_runs):
     errors=[]
-    monkeypatch.setattr('gui.app.messagebox.showerror',lambda *a,**kw:errors.append(a))
+    monkeypatch.setattr('apexline.gui.app.messagebox.showerror',lambda *a,**kw:errors.append(a))
     root=tk.Tk()
     application=RacingApp(root)
     application.test_errors=errors
@@ -100,7 +100,7 @@ def test_each_optimizer_runs_and_plays(app,method):
     assert len(app.plots.speed.ax.lines)>=2
     app.play()
     assert app.animator.state=='playing' and method in app.plots.cars
-    from gui.lap_animator import format_time
+    from apexline.gui.lap_animator import format_time
     clock=[0.]
     app.stop_playback()
     app.animator.clock=lambda:clock[0]
@@ -131,8 +131,8 @@ def test_saved_four_car_comparison_and_export(app,tmp_path,monkeypatch):
     assert app.animator.state=='finished'
     app.plots.visibility['genetic'].set(False); app.plots.toggle()
     assert not app.plots.overlay_lines['genetic'].get_visible()
-    import gui.app as module
-    from gui.results_loader import save_results
+    import apexline.gui.app as module
+    from apexline.gui.results_loader import save_results
     monkeypatch.setattr(module,'save_results',lambda results:save_results(results,tmp_path))
     app.save(); pump(app,lambda:not app.busy)
     assert (app.last_export/'manifest.json').exists()

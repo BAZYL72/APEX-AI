@@ -13,7 +13,7 @@ The original download date was absent from the supplied project and cannot be re
 
 The loader reads local files and validates numeric values, positive widths, row lengths, and ordered consecutive geometry. Consecutive duplicates raise an error. Preprocessing accepts a single duplicated closing point only when its widths agree with the first point, and removes that closing copy from the output representation. No other geometry is discarded.
 
-Run `python prepare_tracks.py` to generate lowercase CSV filenames under `data/processed/`. Columns are `s_m,x_m,y_m,w_tr_right_m,w_tr_left_m`. The sampling grid covers the raw closed polyline at uniform arc-length intervals of at most the requested spacing. `s_m` measures distance on that source polyline. Chord distances on the resampled geometry differ slightly and are recomputed by `Track`. Widths receive a three-sample periodic average.
+Run `python -m apexline.prepare_tracks` to generate lowercase CSV filenames under `data/processed/`. Columns are `s_m,x_m,y_m,w_tr_right_m,w_tr_left_m`. The sampling grid covers the raw closed polyline at uniform arc-length intervals of at most the requested spacing. `s_m` measures distance on that source polyline. Chord distances on the resampled geometry differ slightly and are recomputed by `Track`. Widths receive a three-sample periodic average.
 
 The input SHA-256 values recorded before implementation and verified afterward are below.
 

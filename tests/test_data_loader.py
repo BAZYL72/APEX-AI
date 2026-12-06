@@ -1,7 +1,7 @@
 ﻿import numpy as np
 import pytest
-import data_loader
-from data_loader import COLUMNS, get_track, load_track_csv
+from apexline import data_loader
+from apexline.data_loader import COLUMNS, get_track, load_track_csv
 
 
 @pytest.mark.parametrize('name', ['monza', 'spielberg', 'MONZA'])

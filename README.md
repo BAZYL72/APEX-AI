@@ -1,7 +1,24 @@
-# F1 Racing Line Optimizer
+# ApexLine Lab
+
+Racing-line optimisation at Monza and Spielberg.
 
 AL-2002 Artificial Intelligence Lab, Fall 2026  
 Team — Bazyl Sheikh, Usayd Arsalan, Umer Hafeez
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| [APEX_AI.pdf](APEX_AI.pdf) | Academic report, including the methodology and results |
+| `main.py` | Desktop application launcher |
+| `apexline/` | Track preparation, geometry, vehicle physics, fitness, baselines, optimisers and GUI |
+| `experiments/` | Study configuration and execution, demonstrations, benchmarking, tuning, validation and statistics |
+| `configs/` and `data/` | Numerical settings, experiment matrices, circuit inputs and data provenance |
+| `results/` | Generated runs, tables, GUI sessions and diagnostic figures |
+| `docs/` | Historical validation records, editable report source and [Overleaf archive](docs/overleaf/ApexLine-Lab-Overleaf.zip) |
+| `tests/` | Unit, integration, reproducibility and desktop regression tests |
+
+Run the commands below from the repository root using the project environment. The Python packages load directly from the checkout. Report figures stay under `docs/overleaf/figures/` so Overleaf can resolve them. To regenerate those figures from the repository root, run `python docs/overleaf/make_figures.py .`.
 
 ## Phase 1
 
@@ -9,12 +26,12 @@ The local data pipeline resamples Monza and Spielberg, constructs racing lines f
 
 ## Installation and execution
 
-Use Python 3.10+ with NumPy, SciPy, Pandas, Matplotlib, PyYAML, and pytest. `requirements.txt` also retains the existing requests dependency. An existing `.venv` is available in this workspace. Activate it in PowerShell and run the entry points.
+Use Python 3.14 to reproduce the tested environment. Install the pinned runtime and test dependencies from `requirements-lock.txt`. An existing `.venv` is available in this workspace. Activate it in PowerShell and run the entry points.
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python prepare_tracks.py
+python -m pip install -r requirements-lock.txt
+python -m apexline.prepare_tracks
 python main.py
 python -m pytest tests/ -v
 ```
@@ -25,8 +42,8 @@ The default pytest cache directory in this workspace has an access restriction. 
 
 ```powershell
 python -m pytest tests/ -v -o cache_dir=results/.pytest_cache
-python prepare_tracks.py --tracks spielberg monza --spacing 5
-python demo_phase2.py --track spielberg --budget 300 --seed 42
+python -m apexline.prepare_tracks --tracks spielberg monza --spacing 5
+python -m experiments.demo_phase2 --track spielberg --budget 300 --seed 42
 ```
 
 ## Data and artifacts
@@ -39,10 +56,10 @@ Preparation produces `data/processed/monza.csv` and `data/processed/spielberg.cs
 
 ```python
 import numpy as np
-from data_loader import get_track
-from preprocess import preprocess_track
-from track import Track
-from vehicle import VehicleModel
+from apexline.data_loader import get_track
+from apexline.preprocess import preprocess_track
+from apexline.track import Track
+from apexline.vehicle import VehicleModel
 
 vehicle = VehicleModel()
 df = preprocess_track(get_track('spielberg'))
@@ -56,7 +73,7 @@ lap_time = vehicle.lap_time(path)
 
 `VehicleModel(config=None, *, initial_speed=None, tolerance=1e-10, max_iterations=10000)` accepts a dictionary or YAML path overlaying the default configuration. Unknown parameters and invalid numeric values raise `ValueError`. `initial_speed=None` uses the locally permitted flying-start speed for open paths. Use `initial_speed=0` for rest or another finite speed in `[0, v_max]`. Infeasible requested starts raise `ValueError`. Closed tracks solve their cyclic speed profile independently of this open-track setting.
 
-Synthetic generators in `test_tracks.py` return the same `Track` interface. The circle is counterclockwise. The straight is open and points along positive X.
+Synthetic generators in `apexline/test_tracks.py` return the same `Track` interface. The circle is counterclockwise. The straight is open and points along positive X.
 
 ## Model and numerical conventions
 
@@ -94,13 +111,13 @@ The three algorithms share `Optimiser(fitness, n, budget, seed, progress_callbac
 Settings live in `configs/fitness.yaml`, `configs/hill_climbing.yaml`, `configs/annealing.yaml`, and `configs/ga.yaml`. Algorithms accept a keyword-only `config` dictionary or YAML path overlay. Unknown and invalid settings raise `ValueError`. `decreasing_mutation: false` selects fixed mutation, preserving the existing GA configuration key.
 
 ```powershell
-.\.venv\Scripts\python.exe baselines.py
-.\.venv\Scripts\python.exe demo_phase2.py --track spielberg --budget 300 --seed 42
-.\.venv\Scripts\python.exe demo_phase2.py --track spielberg --budget 3000 --seed 42
-.\.venv\Scripts\python.exe demo_phase2.py --track monza --budget 300 --seed 42
-.\.venv\Scripts\python.exe demo_phase2.py --methods hill_climbing --mode repair
-.\.venv\Scripts\python.exe demo_phase2.py --methods annealing
-.\.venv\Scripts\python.exe demo_phase2.py --methods genetic
+.\.venv\Scripts\python.exe -m apexline.baselines
+.\.venv\Scripts\python.exe -m experiments.demo_phase2 --track spielberg --budget 300 --seed 42
+.\.venv\Scripts\python.exe -m experiments.demo_phase2 --track spielberg --budget 3000 --seed 42
+.\.venv\Scripts\python.exe -m experiments.demo_phase2 --track monza --budget 300 --seed 42
+.\.venv\Scripts\python.exe -m experiments.demo_phase2 --methods hill_climbing --mode repair
+.\.venv\Scripts\python.exe -m experiments.demo_phase2 --methods annealing
+.\.venv\Scripts\python.exe -m experiments.demo_phase2 --methods genetic
 .\.venv\Scripts\python.exe -m pytest tests/ -v -o cache_dir=results/.pytest_cache
 ```
 
@@ -119,14 +136,14 @@ The experiment framework uses the existing simulator and optimizers. Each run ha
 The Phase 3 tuning selection changes GA population size from 40 to 20 and SA initial acceptance from 0.8 to 0.6. HC retains its Phase 2 defaults. All other algorithm settings remain as described above. These selected YAML settings now govern default optimizer construction; the earlier Phase 2 description records the original reference settings.
 
 ```powershell
-.\.venv\Scripts\python.exe run_experiments.py --smoke --workers 2 --resume
-.\.venv\Scripts\python.exe run_experiments.py --config configs/experiments.yaml --resume
-.\.venv\Scripts\python.exe run_experiments.py --experiment main --resume
-.\.venv\Scripts\python.exe run_experiments.py --experiment constraints --resume
-.\.venv\Scripts\python.exe run_experiments.py --experiment ga_operators --resume
-.\.venv\Scripts\python.exe run_experiments.py --validate
-.\.venv\Scripts\python.exe validate_phase3.py
-.\.venv\Scripts\python.exe stats.py
+.\.venv\Scripts\python.exe -m experiments.run_experiments --smoke --workers 2 --resume
+.\.venv\Scripts\python.exe -m experiments.run_experiments --config configs/experiments.yaml --resume
+.\.venv\Scripts\python.exe -m experiments.run_experiments --experiment main --resume
+.\.venv\Scripts\python.exe -m experiments.run_experiments --experiment constraints --resume
+.\.venv\Scripts\python.exe -m experiments.run_experiments --experiment ga_operators --resume
+.\.venv\Scripts\python.exe -m experiments.run_experiments --validate
+.\.venv\Scripts\python.exe -m experiments.validate_phase3
+.\.venv\Scripts\python.exe -m experiments.stats
 .\.venv\Scripts\python.exe -m pytest tests/ -q -o cache_dir=results/.pytest_cache
 ```
 
@@ -134,11 +151,11 @@ The Phase 3 tuning selection changes GA population size from 40 to 20 and SA ini
 
 `configs/experiments.yaml` defines the matrix. Method identifiers are `genetic`, `hill_climbing`, and `annealing`. The selected common budget is 1,000 evaluations, with 24 controls. Final seeds 0–19 are disjoint from development seeds 100–104. The mandatory batches contain 120 main comparisons, 60 constraint comparisons, and 100 operator comparisons. Optional control-point and Silverstone studies were not included.
 
-`benchmark_experiments.py` measures 1,000 real GA evaluations on each track. `tune_experiments.py` tests the five configurations per method in `configs/tuning.yaml` using development seeds, ranks validity first then median valid raw lap time, writes selected algorithm YAMLs, and creates `results/phase3_validation/frozen_config.json` before final runs. These are study-creation commands; they intentionally refuse to overwrite an existing benchmark or freeze. The initial and frozen source/configuration copies are retained under `results/phase3_validation/`. `requirements-lock.txt` records the installed packages.
+`experiments/benchmark_experiments.py` measures 1,000 real GA evaluations on each track. `experiments/tune_experiments.py` tests the five configurations per method in `configs/tuning.yaml` using development seeds, ranks validity first then median valid raw lap time, writes selected algorithm YAMLs, and creates `results/phase3_validation/frozen_config.json` before final runs. These are study-creation commands; they intentionally refuse to overwrite an existing benchmark or freeze. The initial and frozen source/configuration copies are retained under `results/phase3_validation/`. `requirements-lock.txt` records the installed packages.
 
 A run ID hashes the experiment, track, method, variant, seed, budget, control count, mode, full numeric settings, source hashes, processed-data hashes, and numerical environment. `results/raw/runs/<run_id>.json` links each row to its specification and checksums. Histories are `results/raw/histories/<run_id>.npz` with `evaluations` and `best_so_far`; best genes are `results/raw/genes/<run_id>.npz`. Both include identity metadata. JSON is written last as the completion marker after atomic NPZ writes.
 
-Resume verifies checksums, history monotonicity, counts, and reconstruction before reusing a result. Missing/corrupt artifacts are rerun, with corrupt bundles retained in `quarantine/`. Changed configurations have distinct IDs; previous CSV views are archived and their per-run files retained. A run without `--resume` refuses to replace verified results. Smoke outputs use a separate directory. Editing frozen numerical source/data causes validation to fail explicitly; use a separately documented study/configuration and output directory for intentional changes.
+Resume verifies checksums, history monotonicity, counts, and reconstruction before reusing a result. Frozen runs from the previous layout retain their original source keys. The SHA-256 pairs in `experiments/legacy_sources.json` identify the verified relocation of those files. New studies fingerprint the files at their current paths. Missing/corrupt artifacts are rerun, with corrupt bundles retained in `quarantine/`. Changed configurations have distinct IDs; previous CSV views are archived and their per-run files retained. A run without `--resume` refuses to replace verified results. Smoke outputs use a separate directory. Editing frozen numerical source/data causes validation to fail explicitly; use a separately documented study/configuration and output directory for intentional changes.
 
 Statistics validate the complete matrix and every saved solution before analysis. Time summaries exclude invalid solutions while validity rates retain all runs in their denominator. Standard deviation uses `ddof=1`. Pairwise two-sided Mann–Whitney tests use valid raw times, separately per track, with `p < 0.05/3`; at least five valid observations per group are required. Shared seed labels do not make these paired observations. The tables include median differences, and convergence tables retain objective milestones and evaluation counts to 90% of each run's own improvement; the latter alone is not an absolute ranking of solution quality.
 
@@ -166,10 +183,10 @@ Optimization runs in a non-daemon background thread with throttled progress even
 
 **Save Results** creates a unique timestamped directory under `results/gui/` containing `results.csv`, per-method NPZ genes/history/path/speed/timing arrays, and a checksummed `manifest.json` with complete configurations. The Results tab separates raw lap time, objective, optimizer runtime, validity, evaluation counts, seed, mode, length and centreline improvement. Scroll its table horizontally to see every field.
 
-Troubleshooting: use the `.venv` Python if imports fail; install Tk support if your Python distribution lacks it; run `prepare_tracks.py` if processed data is absent; select another saved seed or run a new optimization when a saved solution is invalid or incompatible. Technical errors are logged in `results/gui/application.log`. Display-dependent tests require an unlocked graphical desktop and are not silently skipped.
+Troubleshooting: use the `.venv` Python if imports fail; install Tk support if your Python distribution lacks it; run `python -m apexline.prepare_tracks` if processed data is absent; select another saved seed or run a new optimization when a saved solution is invalid or incompatible. Technical errors are logged in `results/gui/application.log`. Display-dependent tests require an unlocked graphical desktop and are not silently skipped.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/ -v -o cache_dir=results/.pytest_cache
 ```
 
-GUI regression checks run through `tests/test_gui_*.py` and `tests/test_lap_animator.py`. The one-time Phase 4 validation script and both historical report generators were removed; all phase-wise reports in `docs/` remain preserved historical records. `tests/surrogate_fitness.py` supplies the test-only Phase 0/track surrogate. `demo_phase2.py` remains the parameterized Phase 2 baseline/optimization export CLI, and `validate_phase3.py` and `benchmark_experiments.py` remain part of the reproducible study workflow.
+GUI regression checks run through `tests/test_gui_*.py` and `tests/test_lap_animator.py`. The one-time Phase 4 validation script and both historical report generators were removed; all phase-wise reports in `docs/` remain preserved historical records. `tests/surrogate_fitness.py` supplies the test-only Phase 0/track surrogate. `experiments/demo_phase2.py` remains the parameterized Phase 2 baseline/optimization export CLI, and `experiments/validate_phase3.py` and `experiments/benchmark_experiments.py` remain part of the reproducible study workflow.

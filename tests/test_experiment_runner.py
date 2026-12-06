@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from experiment_runner import ExperimentRunner, REQUIRED_COLUMNS, execute_run, validate_payload
+from experiments.experiment_runner import ExperimentRunner, REQUIRED_COLUMNS, execute_run, validate_payload
 
 
 def test_results_reconstruct_and_budget(experiment_config):
@@ -31,7 +31,7 @@ def test_tampered_payload_rejected(experiment_config):
 
 @pytest.mark.parametrize('mode',['reject','penalty','repair'])
 def test_validity_and_repaired_effective_genes(experiment_config,monkeypatch,mode):
-    import experiment_runner as module
+    from experiments import experiment_runner as module
     runner = ExperimentRunner(experiment_config)
     spec = runner.make_spec('smoke','circle','genetic','forced_candidate',105,mode=mode,budget=1)
     class CandidateOnly:
@@ -56,7 +56,7 @@ def test_validity_and_repaired_effective_genes(experiment_config,monkeypatch,mod
 
 
 def test_objects_are_fresh(experiment_config):
-    from experiment_runner import objects_for
+    from experiments.experiment_runner import objects_for
     spec = ExperimentRunner(experiment_config).combinations('main_comparison')[0]
     first,second = objects_for(spec),objects_for(spec)
     assert all(a is not b for a,b in zip(first,second))

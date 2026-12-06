@@ -1,7 +1,7 @@
 import threading
 import pytest
-from gui.worker import BackgroundWorker,optimization_task
-from gui.models import RunRequest
+from apexline.gui.worker import BackgroundWorker,optimization_task
+from apexline.gui.models import RunRequest
 
 
 def finish(worker):

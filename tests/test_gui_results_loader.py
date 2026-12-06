@@ -3,8 +3,8 @@ from pathlib import Path
 import shutil
 import numpy as np
 import pytest
-from gui.models import RunRequest,centreline
-from gui.results_loader import ResultsLoader,save_results
+from apexline.gui.models import RunRequest,centreline
+from apexline.gui.results_loader import ResultsLoader,save_results
 
 
 @pytest.mark.parametrize('track',['spielberg','monza'])
@@ -35,7 +35,7 @@ def test_missing_corrupt_records(tmp_path,phase3_runs):
 
 
 def test_configuration_mismatch_and_missing_choice(monkeypatch,tmp_path,phase3_runs):
-    import gui.results_loader as module
+    import apexline.gui.results_loader as module
     loader=ResultsLoader()
     choice=loader.discover('spielberg','genetic',seed=0)[0]
     original=module.load_config

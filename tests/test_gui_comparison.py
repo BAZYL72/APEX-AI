@@ -1,8 +1,8 @@
 from types import SimpleNamespace
 import numpy as np
-from gui.comparison import rank_results,comparison_summary
-from gui.lap_animator import LapAnimator,LapTrajectory
-from track import Path,geometry
+from apexline.gui.comparison import rank_results,comparison_summary
+from apexline.gui.lap_animator import LapAnimator,LapTrajectory
+from apexline.track import Path,geometry
 
 
 def make_lap(scale,speed):
@@ -40,7 +40,7 @@ def test_invalid_excluded_from_raw_ranking():
 
 
 def test_live_gaps_progress_finish_and_missing_results():
-    from gui.comparison import live_comparison
+    from apexline.gui.comparison import live_comparison
     fast=make_lap(9,3)  # 12 s, different length from the 20 s centreline
     slow=make_lap(10,2)
     results=[SimpleNamespace(method=m,trajectory=t,row={'valid':True,'best_lap_time':t.total_time})

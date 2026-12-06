@@ -1,9 +1,9 @@
 ﻿import numpy as np
 import pytest
-from constraints import handle_constraints
-from fitness import Fitness
-from test_tracks import create_circle_track
-from vehicle import VehicleModel
+from apexline.constraints import handle_constraints
+from apexline.fitness import Fitness
+from apexline.test_tracks import create_circle_track
+from apexline.vehicle import VehicleModel
 
 
 def invalid_genes():

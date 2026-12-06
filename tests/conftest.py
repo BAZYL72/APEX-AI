@@ -1,7 +1,7 @@
 from pathlib import Path
 import pytest
-from experiment_config import read_experiment_config
-from experiment_runner import ExperimentRunner
+from experiments.experiment_config import read_experiment_config
+from experiments.experiment_runner import ExperimentRunner
 
 @pytest.fixture
 def experiment_config(tmp_path):
@@ -14,7 +14,7 @@ def experiment_config(tmp_path):
 @pytest.fixture(scope='session')
 def phase3_runs(tmp_path_factory):
     """Generate small real saved-run fixtures without relying on release outputs."""
-    from gui.results_loader import ResultsLoader
+    from apexline.gui.results_loader import ResultsLoader
 
     root = tmp_path_factory.mktemp('saved-run-fixtures')
     output = root / 'raw'

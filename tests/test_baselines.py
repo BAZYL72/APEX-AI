@@ -1,8 +1,8 @@
 ﻿import numpy as np
 import pytest
-from baselines import centreline_baseline, shortest_path_baseline
-from test_tracks import create_circle_track
-from vehicle import VehicleModel
+from apexline.baselines import centreline_baseline, shortest_path_baseline
+from apexline.test_tracks import create_circle_track
+from apexline.vehicle import VehicleModel
 
 
 def test_baselines_reproducible_and_physical():
@@ -26,7 +26,7 @@ def test_baselines_reproducible_and_physical():
 
 def test_failed_solver_recovers_with_feasible_coordinate_search(monkeypatch):
     from types import SimpleNamespace
-    import baselines
+    from apexline import baselines
     def failed_solver(objective, initial, **kwargs):
         objective(initial)
         return SimpleNamespace(x=initial.copy(), success=False, message='Simulated line-search failure', nit=0, nfev=1)
@@ -42,7 +42,7 @@ def test_failed_solver_recovers_with_feasible_coordinate_search(monkeypatch):
 
 
 def test_coordinate_sweep_limit_is_reported():
-    from baselines import refine_feasible_length
+    from apexline.baselines import refine_feasible_length
     track = create_circle_track(n_points=120, n_control_points=3)
     genes, status = refine_feasible_length(track, np.zeros(3), max_sweeps=1)
     assert not status['success']
@@ -52,7 +52,7 @@ def test_coordinate_sweep_limit_is_reported():
 
 def test_invalid_demo_result_remains_serializable():
     import json
-    from demo_phase2 import run_optimiser
+    from experiments.demo_phase2 import run_optimiser
     track = create_circle_track(radius=5, n_points=120)
     row, artifact = run_optimiser(track, VehicleModel(), 'hill_climbing', 2, 42, mode='reject')
     assert not row['valid']

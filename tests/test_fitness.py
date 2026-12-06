@@ -1,10 +1,10 @@
 ﻿from dataclasses import replace
 import numpy as np
 import pytest
-from fitness import Fitness, smoothness, calibrate_smoothness
-from test_tracks import create_circle_track, create_straight_track
-from vehicle import VehicleModel
-from baselines import load_processed_track
+from apexline.fitness import Fitness, smoothness, calibrate_smoothness
+from apexline.test_tracks import create_circle_track, create_straight_track
+from apexline.vehicle import VehicleModel
+from apexline.baselines import load_processed_track
 
 
 def test_objective_calibration_and_determinism():

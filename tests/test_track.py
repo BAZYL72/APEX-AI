@@ -1,9 +1,9 @@
 ﻿from dataclasses import replace
 import numpy as np
 import pytest
-from track import Track
+from apexline.track import Track
 from surrogate_fitness import StubFitness
-from test_tracks import create_circle_track, create_straight_track
+from apexline.test_tracks import create_circle_track, create_straight_track
 
 
 @pytest.mark.parametrize('count', [3, 12, 24, 48])

@@ -1,0 +1,282 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=21mm,top=20mm,bottom=21mm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={ApexLine Lab: Racing-line optimisation at Monza and Spielberg}}
+\pagestyle{plain}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}
+\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.15}
+\setlength{\emergencystretch}{2em}
+\newcommand{\sectiontitle}[1]{\section{#1}}
+\newcommand{\subhead}[1]{\par\smallskip{\large\bfseries#1}\par}
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\src}[1]{{\small\textit{#1}}}
+\begin{document}
+{\huge\bfseries ApexLine Lab}\par
+{\Large Racing-line optimisation at Monza and Spielberg}\par
+\medskip
+Bazyl Sheikh, Usayd Arsalan and Umer Hafeez\\
+AL-2002 Artificial Intelligence Lab\\
+Technical report
+\subhead{Abstract}
+A racing line determines both the distance a car travels and the speed it can carry through a corner. This project searches over 24 lateral offsets on two measured circuit geometries, using a deterministic point-mass simulation to score each path. The study compared hill climbing, simulated annealing and a genetic algorithm over 20 seeds per method and circuit, with 1,000 objective calls per run. Hill climbing produced the lowest median feasible lap time on Spielberg (81.5625~s) and Monza (97.0472~s). Its advantage over the genetic algorithm was 0.2863~s on Spielberg and 0.0084~s on Monza. Both differences passed the study's within-circuit multiple-comparison threshold. The gap between hill climbing and annealing passed that threshold on neither circuit. These findings describe performance under a common computational budget in a planar simulator \cite{phase3}.
+
+\sectiontitle{Research question}
+Given the same number of simulated candidates, which search method produces the strongest feasible line, and how sensitive is that result to the circuit and treatment of constraints? The main study compares valid raw lap times, while two subsidiary experiments vary the constraint policy and the genetic operators on Spielberg. The distinction between the objective used during search and the time reported after search is central to interpreting all three experiments.
+
+The experimental tables use the results published in the project validation records \cite{phase1,phase3}. Figures~1 and~\ref{fig:speed} were calculated from the processed circuit geometry and the vehicle model.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=.91\linewidth]{figures/corner-line.pdf}
+\caption{A Spielberg racing line from a hill-climbing run (300 evaluations, seed 42, feasible lap 81.7437~s). The plan view shows the road near peak centreline curvature. The offset view shows the same segment with its 1~m safety margins removed from the available width.}
+\end{figure}
+\newpage
+\sectiontitle{Methodology}
+\subsection{Preparing the circuit geometry}
+The experimental unit is one optimiser run with a specified circuit, method, seed, constraint policy and evaluation budget. Preparing each circuit once gives every method the same geometry. The two independent spatial resolutions serve different purposes. Hundreds of samples resolve the road shape and the simulated speed profile, while 24 control values define the quantities that the optimiser can change.
+
+\subhead{Converting ordered survey points into a uniform grid}
+The loader reads each CSV row as planar position $(x,y)$ in metres and right and left half-widths. It uses the supplied point order to establish the direction of travel. It rejects nonnumeric or nonfinite values, nonpositive widths and coincident consecutive positions. If the last point repeats the first, its widths must agree before the duplicate can be removed. This prevents a segment of zero length at the lap boundary.
+
+Let $L_{\rm raw}$ be the sum of Euclidean distances between consecutive centreline points, including the return to the first point. Preprocessing constructs a cumulative distance coordinate along this polyline, sets $N=\max(3,\lceil L_{\rm raw}/(5\,{\rm m})\rceil)$, and samples at $s_i=iL_{\rm raw}/N$ for $i=0,\ldots,N-1$. Linear interpolation supplies the two coordinates and both widths at each $s_i$. The first sample appears once in the output. A three-sample moving average smooths each width, wrapping across the lap boundary. The output CSV contains distance, position and both half-widths \cite{data,phase1}.
+
+\subhead{Computing a line from the control values}
+The track model recomputes distances on the resampled coordinates. At each sample, numerical derivatives give a tangent $(x',y')$. Rotating its unit vector through a quarter turn yields the left normal $(-y',x')/\sqrt{x'^2+y'^2}$. For a closed circuit the implementation places the controls at equal centreline distances and repeats the first gene at the final knot to fit a periodic cubic spline. As a result, changing one gene alters a continuous stretch of line. The same normalised value produces a larger displacement where the road is wider.
+
+After displacement, the model computes distance along the candidate itself. It differentiates the new coordinates with respect to that distance and calculates signed curvature as
+\[
+ \kappa=\frac{x'y''-y'x''}{(x'^2+y'^2)^{3/2}}.
+\]
+A degenerate tangent makes the candidate unusable. A periodic three-point mean filters the calculated curvature before the feasibility and vehicle models use it. Recomputing these quantities matters because a lateral offset changes the distance travelled as well as the speed permitted through the corner.
+
+\newpage
+\subsection{Circuit representation and simulation}
+The source database derives smoothed centrelines from OpenStreetMap points and estimates widths from satellite imagery \cite{data}. Each source row supplies planar centreline coordinates and left and right half-widths. The project resamples the closed polyline on an arc-length grid with at most 5~m spacing and applies a periodic three-sample average to the widths. The resulting centrelines contain 864 samples at Spielberg and 1,159 at Monza. Their chord lengths sum to 4,315.24 and 5,789.80~m respectively \cite{data,phase1}.
+
+At equally spaced arc-length knots the optimiser chooses genes in $[-1,1]$. A periodic cubic spline interpolates them to a dimensionless offset $u_i$ at each centreline sample $\mathbf c_i$. With unit left normal $\mathbf n_i$, side widths $w_{L,i},w_{R,i}$ and safety margin $m=1$~m, the path is
+\[
+ \mathbf p_i=\mathbf c_i+\mathbf n_i\,u_i
+ \begin{cases}w_{L,i}-m,&u_i\geq 0,\\w_{R,i}-m,&u_i<0.\end{cases}
+\]
+The raw files match their upstream Git blob identifiers \cite{data}. A bounded gene vector can still produce spline overshoot between knots. The simulator evaluates the interpolated path at the grid samples, recomputes segment lengths and smooths signed curvature over three samples. The closing segment contributes to distance, curvature and time.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=.94\linewidth]{figures/circuit-speed.pdf}
+\caption{Current-model centreline speeds. The upper panels show circuit geometry. An open circle marks the minimum-speed sample on each map and its corresponding position on the speed trace below. Distance starts at the first CSV sample. The maps preserve aspect ratio and use local coordinate origins.}\label{fig:speed}
+\end{figure}
+Both circuits reach the configured 95~m/s cap. The speed traces show why equal changes in distance can have different time costs. At 15~m/s, an additional metre takes approximately 0.067~s at constant speed. At 95~m/s it takes about 0.011~s. A line that carries more speed through a slow corner can therefore justify extra distance.
+\newpage
+\subsection{Speed, objective and feasibility}
+For sample $i$, let $q_i=v_i^2$, $\kappa_i$ denote signed curvature, and $\Delta s_i$ the chord to the next sample $j$. With tyre grip $\mu=1.6$, gravity $g=9.81$~m/s$^2$ and downforce coefficient $k=2\times10^{-5}$~s$^2$/m$^2$, the lateral constraint gives the following initial squared-speed ceiling:
+\[
+ q_i^{\rm cap} =
+ \begin{cases}
+ \min(95^2,\,\mu g/(|\kappa_i|-\mu gk)),&|\kappa_i|>\mu gk,\\
+ 95^2,&\text{otherwise.}
+ \end{cases}
+\]
+The solver reduces these ceilings in forward and backward passes until the closed loop is consistent. With propulsion limit $a=12$~m/s$^2$, braking limit $b=16$~m/s$^2$ and drag coefficient $d=10^{-4}$~m$^{-1}$, the segment inequalities and lap-time estimate are
+\begin{align*}
+ q_j &\le q_i+2\Delta s_i\max(0,a-dq_i),\\
+ q_i &\le q_j+2\Delta s_i(b+dq_j),&
+ T &= \sum_i \frac{2\Delta s_i}{v_i+v_j}.
+\end{align*}
+The backward pass propagates the speed limit of an upcoming corner into its approach. The final corner therefore influences speeds at the start of a closed lap. Iteration stops when the maximum change in squared speed is at most $10^{-10}$, subject to a 10,000-iteration limit. Open paths can use a prescribed initial speed and omit the closing segment. The solver checks both segment inequalities after convergence.
+
+\subhead{Objective function and constraint handling}
+For a closed path of $N$ samples, define $S=N^{-1}\sum_i|\kappa_{i+1}-\kappa_i|$, with cyclic indexing. The sampled feasibility score is
+\[
+ V=\sum_i (|u_i|-1)_+ + \sum_i (|\kappa_i|-0.1)_+,
+ \qquad (z)_+=\max(0,z).
+\]
+The penalty objective is $J=T+692.8709\,S+1000\,V$. The smoothness coefficient was calibrated so the Spielberg centreline smoothness term contributed 0.75\% of its lap time. The violation sum combines normalised offset excess with curvature excess in m$^{-1}$ and changes with sampling density. Its coefficient is a numerical design choice \cite{code,phase2}.
+
+\textbf{Penalty} assigns a finite cost to a simulatable infeasible path. \textbf{Rejection} returns infinite cost for a violation. \textbf{Repair} multiplies every gene by 0.9 and rebuilds the path, up to ten times, before rejecting a remaining violation. Malformed or out-of-domain input receives infinite cost. An optimiser retains the effective genes after repair so its saved solution can reproduce the score. Each call consumes one budget unit, including a rejected candidate. Independent reconstruction uses a separate evaluator.
+\newpage
+\subsection{Search methods and experimental design}
+\textbf{Hill climbing (HC).} Search begins at zero offset. A neighbour perturbs three genes with Gaussian noise of standard deviation 0.1. A strict improvement replaces the current line. After 200 consecutive unsuccessful proposals the algorithm restarts from a clipped random vector, while retaining the best solution found.
+
+\textbf{Simulated annealing (SA).} The same local proposal can be accepted uphill with probability $\exp(-\Delta J/\tau)$ for a finite cost increase $\Delta J$. Up to 50 counted calibration proposals estimate the initial temperature for a target acceptance of 0.6. Geometric cooling reduces the temperature to 0.001 of its initial value. Calibration therefore uses part of the same budget available to the other methods.
+
+\textbf{Genetic algorithm (GA).} The frozen configuration uses a population of 20, tournament selection of size three, blend crossover with rate 0.9 and blend parameter 0.3, and two elites. Per-gene mutation probability is 0.1. The initial population uses a perturbation scale of 0.3. The mutation scale decreases from 0.15 with a floor of 0.02. The operator experiment changes one mechanism at a time while retaining the other settings.
+
+\begin{table}[ht]\centering
+\caption{Experimental design. All final runs used 24 control points and 1,000 evaluations. Tuning used separate development seeds \cite{phase3}.}
+\begin{tabularx}{\linewidth}{@{}lXr@{}}\toprule
+Study & Design & Runs\\\midrule
+Tuning & 3 methods $\times$ 5 configurations $\times$ 5 seeds on Spielberg & 75\\
+Main comparison & 2 circuits $\times$ 3 methods $\times$ 20 seeds & 120\\
+Constraints & 3 handling policies $\times$ 20 seeds, Spielberg GA & 60\\
+GA operators & 5 operator configurations $\times$ 20 seeds, Spielberg GA & 100\\\bottomrule
+\end{tabularx}
+\end{table}
+Tuning ranked configurations by validity rate, then by median valid lap time. Seeds 100--104 were reserved for tuning. The selected Spielberg tuning medians were 81.5696~s for default HC, 81.5719~s for SA with target acceptance 0.6, and 81.8118~s for GA with population 20. Each selected configuration returned five valid runs. The configuration was frozen before final seeds 0--19 were evaluated. Two preliminary GA benchmarks informed budget selection. The final matrix thus accounts for 280,000 search evaluations, excluding tuning, benchmarking, baselines and independent checks.
+
+\subhead{Comparison protocol}
+Two references help interpret an improvement. Zero genes reproduce the centreline. The local geometric baseline uses bounded L-BFGS-B from three uniform offsets ($0$, $+0.3$, $-0.3$). It retains the shortest feasible path visited. A failed line search or infeasible repaired endpoint triggers a deterministic feasible coordinate search. A shorter path may tighten corners enough to increase lap time. At Spielberg the shortest-path reference took 82.8393~s versus 82.5794~s on the centreline. At Monza those values were 99.1297~s and 97.3913~s. Valid raw times enter the time summaries. All completed runs enter the validity denominator, including those returning infeasible solutions \cite{phase3}.
+\newpage
+\subsection{From search proposals to a verified result}
+Each method starts by evaluating zero offsets and uses its own seeded NumPy random generator. HC and SA select three distinct gene indices without replacement, add Gaussian perturbations, and clip each modified value to $[-1,1]$. HC replaces its current line only on strict improvement. SA estimates its starting temperature from the mean finite uphill cost increase among the calibration proposals, using $\tau_0=-\overline{\Delta J}/\log(0.6)$. If no such proposal exists it uses the configured fallback temperature of 1. The current line may then move uphill, while the stored best line changes only when the objective improves.
+
+The GA fills the remainder of its initial population with clipped Gaussian vectors. To generate a child, tournament selection chooses two parents in separate draws. Blend crossover samples each gene between the parents' values with the interval extended by 30\% of their separation on each side. Mutation independently selects genes for additive Gaussian noise. The algorithm copies the two elites with their existing scores and evaluates new offspring until the call budget is exhausted, even if the last generation is incomplete. This gives a 1,000-call GA run the same number of objective calls as a 1,000-call local search \cite{code,phase2}.
+
+\subhead{Worked reconstruction on Spielberg}
+For the line in Figure~1, hill climbing used seed 42 and 300 calls in penalty mode. A separate evaluator took the returned 24 genes as its only candidate, rebuilt the path, checked its boundary and curvature violations, and recomputed the speed profile, time and smoothness. Applying the identical procedure to 24 zeros provided the reference. Table~\ref{tab:worked} gives the resulting measurements.
+\begin{table}[ht]\centering
+\caption{Independently evaluated paths for the illustrated Spielberg run. The two contributions to $J$ are shown separately. Both paths incurred zero violation penalty.}\label{tab:worked}
+\begin{tabular}{@{}lrr@{}}\toprule
+Quantity & Centreline & Hill climbing\\\midrule
+Path length (m) & 4315.243 & 4326.369\\
+Minimum speed (m/s) & 13.446 & 14.755\\
+Raw lap time $T$ (s) & 82.5794 & 81.7437\\
+Weighted smoothness (s) & 0.6193 & 0.6062\\
+Objective $J$ (s) & 83.1988 & 82.3500\\\bottomrule
+\end{tabular}
+\end{table}
+The candidate adds 11.126~m to the lap and raises the minimum speed by 1.309~m/s. Integrating the complete speed profile gives a net saving of 0.836~s. Minimum speed alone cannot determine that saving because every segment contributes to the integral. The 300-call example shows how one result is constructed. The method comparisons use the separate 1,000-call matrix.
+\newpage
+\sectiontitle{Results and interpretation}
+\begin{table}[ht]\centering
+\caption{Main comparison at 1,000 evaluations per run. SD is the sample standard deviation of valid times. Gain is relative to the circuit centreline and uses the median valid lap \cite{phase3}.}\label{tab:main}
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+Circuit & Method & Valid runs & Best (s) & Mean (s) & Median (s) & SD (s) & Gain (\%)\\\midrule
+Spielberg & HC & 20/20 & 81.4877 & 81.5704 & 81.5625 & 0.0401 & 1.231\\
+ & SA & 19/20 & 81.5042 & 81.6004 & 81.6035 & 0.0447 & 1.182\\
+ & GA & 20/20 & 81.7405 & 81.8510 & 81.8488 & 0.0540 & 0.885\\\addlinespace
+Monza & HC & 20/20 & 97.0117 & 97.0481 & 97.0472 & 0.0183 & 0.353\\
+ & SA & 20/20 & 97.0260 & 97.0579 & 97.0505 & 0.0223 & 0.350\\
+ & GA & 20/20 & 97.0421 & 97.0629 & 97.0556 & 0.0168 & 0.345\\\bottomrule
+\end{tabular}
+\end{table}
+
+Hill climbing gained approximately 1.017~s over the Spielberg centreline and 0.344~s over the Monza centreline. On Monza the three medians spanned only 0.0084~s, and GA showed the smallest sample standard deviation. On Spielberg the span was 0.2863~s, and HC had both the lowest median and the smallest standard deviation. The common evaluation budget therefore yielded a much clearer separation on Spielberg.
+
+The study used two-sided Mann--Whitney $U$ tests on valid lap times, with a Bonferroni threshold of $0.05/3$ for three comparisons per circuit. On Spielberg, GA versus HC ($p=6.80\times10^{-8}$) and GA versus SA ($p=1.01\times10^{-7}$) crossed that threshold. HC versus SA ($p=0.0445$) did not. On Monza only GA versus HC crossed it ($p=0.0133$). These are rank comparisons of observed time distributions. Common seed labels across methods do not imply identical candidate sequences.
+
+\begin{table}[ht]\centering
+\caption{Pairwise two-sided Mann--Whitney results. Differences are median time for the first method minus that for the second. An asterisk marks $p<0.05/3$ within a circuit \cite{phase3}.}
+\begin{tabular}{@{}lrr rr@{}}\toprule
+&\multicolumn{2}{c}{Spielberg}&\multicolumn{2}{c}{Monza}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Methods & Difference (s) & $p$ & Difference (s) & $p$\\\midrule
+GA versus HC & 0.28628 & $6.80\times10^{-8}{}^{*}$ & 0.00840 & $0.01332^{*}$\\
+GA versus SA & 0.24528 & $1.01\times10^{-7}{}^{*}$ & 0.00508 & 0.28531\\
+HC versus SA & $-0.04100$ & 0.04454 & $-0.00332$ & 0.23932\\\bottomrule
+\end{tabular}
+\end{table}
+\newpage
+\sectiontitle{Sensitivity to constraints and genetic operators}
+The two secondary experiments held the circuit, search budget and final seed set fixed. Each row in Table~\ref{tab:ablate} represents 20 completed Spielberg runs. The baseline GA and the penalty-policy row share the same operating settings. They belong to separate experiment matrices, so their measured runtimes can differ.
+\begin{table}[ht]\centering
+\caption{Spielberg GA sensitivity results. Best and median are feasible raw lap times. Runtime is the median optimiser wall time. Each variant was evaluated 1,000 times per run \cite{phase3}.}\label{tab:ablate}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+Study & Setting & Valid & Best (s) & Median (s) & Runtime (s)\\\midrule
+Constraints & Penalty & 20/20 & 81.7405 & 81.8488 & 8.68\\
+ & Rejection & 20/20 & 81.7405 & 81.8445 & 8.49\\
+ & Repair & 20/20 & 81.7405 & 81.8501 & 8.81\\\addlinespace
+GA operators & Baseline & 20/20 & 81.7405 & 81.8488 & 9.70\\
+ & Fixed mutation & 19/20 & 81.6479 & 81.7118 & 9.48\\
+ & Zero elites & 20/20 & 81.7674 & 81.8824 & 9.97\\
+ & Roulette selection & 20/20 & 81.8407 & 81.9155 & 9.64\\
+ & Uniform crossover & 20/20 & 81.7232 & 81.8154 & 9.03\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subhead{Feasibility and raw time}
+All 60 constraint-study runs returned feasible lines. GA median times were 81.8445~s for rejection, 81.8488~s for penalty and 81.8501~s for repair. The full spread was approximately 5.6~ms. The experiment yields little separation at this budget and circuit.
+
+Among the operator variants, fixed mutation gave the fastest valid median (81.7118~s), although one of its 20 runs returned an infeasible solution. Uniform crossover yielded the lowest median among fully valid variants (81.8154~s). Removing elitism gave 81.8824~s and roulette selection gave 81.9155~s, compared with 81.8488~s for the baseline GA. These comparisons are descriptive. Across the three final matrices, 280 runs completed and two returned infeasible solutions \cite{phase3}.
+\newpage
+\sectiontitle{Convergence and computational cost}
+A fixed evaluation budget makes the timing of improvements observable. For a run with best-so-far objective $J_e$ at evaluation $e$, the study measured the first evaluation satisfying $J_e\leq J_1-0.9(J_1-J_{1000})$. Each run therefore has its own target. A fast crossing can reflect a small total gain. The intermediate objective values in Table~\ref{tab:conv} give the crossing counts context.
+
+\begin{table}[ht]\centering
+\caption{Median best-so-far objective at three evaluation counts and median evaluations to 90\% of each run's own gain. Fractional counts arise from taking a median across seeds \cite{phase3}.}\label{tab:conv}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+Circuit & Method & $J_{250}$ & $J_{500}$ & $J_{1000}$ & Calls to 90\%\\\midrule
+Spielberg & HC & 82.4904 & 82.2559 & 82.1819 & 449\\
+& SA & 82.8838 & 82.4232 & 82.2230 & 609\\
+& GA & 82.7989 & 82.6187 & 82.4586 & 687.5\\\addlinespace
+Monza & HC & 97.6073 & 97.5562 & 97.5436 & 312.5\\
+& SA & 97.7181 & 97.6089 & 97.5459 & 552\\
+& GA & 97.6493 & 97.5854 & 97.5535 & 472\\\bottomrule
+\end{tabular}
+\end{table}
+
+HC had the lowest median objective at 250 and 500 evaluations on both circuits. On Spielberg, the GA had a lower median objective than SA at 250 evaluations, but SA had moved ahead by 500. An early stopping rule could therefore change their observed order. The objective includes smoothness and, in penalty mode, violation cost. Table~\ref{tab:main} separately reports valid raw lap times.
+
+\subhead{Budget selection and timing}
+Two preliminary runs of the GA took 14.47~s at Spielberg and 7.42~s at Monza for 1,000 evaluations each. Those measurements implied about 5.04 hours of serial computation for a 5,000-evaluation final matrix. The team selected 1,000 evaluations before tuning. In the final main comparison, median per-run optimisation times ranged from 10.36 to 12.15~s at Spielberg and 10.54 to 10.84~s at Monza. These timers exclude construction, baseline evaluation, final verification and file writes. Two spawned workers shared the Windows host, and regression tests overlapped the start of the batch. Runtime comparisons consequently include scheduling and machine-load effects \cite{phase3}.
+
+The two infeasible final solutions occurred on Spielberg. SA with seed 4 retained a violation of $1.77\times10^{-6}$ in the main study. Fixed-mutation GA with seed 18 retained $8.06\times10^{-6}$ in the operator study. Under the zero-violation rule, neither contributes a valid time. Preserving both outcomes in the denominator makes the reliability cost visible.
+\subhead{Threats to validity}
+The vehicle model applies lateral grip and longitudinal acceleration limits separately. It omits combined tyre-force demand, elevation, banking, suspension response and thermal effects. A simulated time difference of eight milliseconds on Monza supplies evidence about the implemented objective and search budget. Predicting that difference in a physical car would require telemetry and a calibrated dynamics model.
+
+The search space also limits interpretation. Twenty-four periodic spline controls constrain the spatial detail of a line. Curvature smoothing and the sampling grid affect which lines pass the feasibility test. Tuning on Spielberg can favour settings suited to that circuit, and a longer search may favour a different method. A follow-up could vary grid spacing and control count independently, tune on held-out circuits and report validity alongside time at several evaluation budgets.
+
+\newpage
+\sectiontitle{Software architecture and verification}
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[node distance=8mm and 7mm,
+ box/.style={draw=black,fill=white,text width=32mm,minimum height=12mm,align=center,font=\small},
+ flow/.style={-{Stealth[length=2mm]},draw=black,thick}]
+\node[box] (raw) {Raw geometry\\and widths};
+\node[box,right=of raw] (prep) {Resampled\\track model};
+\node[box,right=of prep] (fit) {Path, feasibility\\and lap solver};
+\node[box,below=of fit] (opt) {Seeded optimiser\\and history};
+\node[box,left=of opt] (run) {Experiment runner\\and run bundles};
+\node[box,left=of run] (gui) {Statistics and\\saved-run viewer};
+\draw[flow] (raw)--(prep);\draw[flow] (prep)--(fit);
+\draw[flow,<->] (fit)--(opt);\draw[flow] (opt)--(run);\draw[flow] (run)--(gui);
+\end{tikzpicture}
+\caption{Data flow for a saved-run comparison. The optimiser proposes genes and receives a score. Interactive searches invoke the shared optimiser and simulator through a GUI worker.}\label{fig:architecture}
+\end{figure}
+The experiment runner records the numerical configuration, source and input fingerprints, seed, budget, genes and objective history. The parent process publishes artifacts atomically and writes the completion record last. Resume checks reconstruct completed solutions and quarantine corrupt bundles. This prevents a partial write from entering a comparison as a finished run \cite{code,phase3}.
+
+The Tk interface supports centreline playback, individual optimisers and a combined comparison. A background worker runs searches and supports cancellation while the main thread handles widgets and animation. Saved results are checked for compatibility and reconstructed before playback. The GUI ranks feasible results by raw time. Precomputed trajectories allow playback speed to change independently of the numerical simulation \cite{phase4}.
+
+\subhead{Desktop use and exports}
+Run \file{python main.py} to launch the Tk application. Its five views cover animation, racing-line overlays, convergence, speed and tabulated results. A new search defaults to 3,000 evaluations, seed 0, 24 controls and penalty handling. The main comparison used 1,000 evaluations. For a matched comparison, the interface checks the track, control count, handling mode, seed, budget and simulator settings. Cars advance on one simulated clock and stop individually at their computed finish times.
+
+A GUI export writes a timestamped directory under \file{results/gui/} with a CSV summary, per-method NPZ arrays for genes, geometry, history, speed and timing, and a checksummed JSON manifest. Search cancellation retains the available incumbent. An interrupted comparison displays partial results and withholds a final ranking \cite{phase4}.
+
+\subhead{Validation evidence}
+\textbf{Analytical checks.} With drag and downforce disabled, a 100~m radius circle has speed $\sqrt{\mu gR}=39.6182$~m/s. The 1,000-sample simulation reproduced that speed and missed the analytical lap time by approximately 26~$\mu$s. Straight-line tests exercise constant speed and acceleration from rest. Rotating the start sample on either closed circuit changed time by at most $1.421\times10^{-14}$~s \cite{phase1}.
+
+\textbf{Numerical checks.} Rebuilding the zero-offset paths for this report reproduced centreline times of 82.5794~s and 97.3913~s. The same computation generated Figure~\ref{fig:speed}. This checks track loading, path generation, cyclic speed relaxation and time integration together.
+
+\textbf{Repeatability.} All 240 regression tests passed. Across six fixed-seed comparisons covering all three methods on both circuits, the returned genes, objective histories and simulated lap times matched exactly.
+\subhead{Conclusion}
+At 1,000 evaluations, hill climbing produced the lowest median feasible lap time on both tracks. The size of its advantage depended strongly on circuit geometry. The fixed-mutation study adds a practical qualification. A method that improves the median of valid laps can simultaneously reduce the probability of returning a valid line.
+
+\newpage
+\appendix
+\sectiontitle{Execution and artifact guide}
+The experiments ran on Windows 11 with Python 3.14.7, NumPy 2.5.4, SciPy 1.18.1 and pandas 2.3.3. The numerical environment forms part of the experiment fingerprint. The repository supplies the package versions in \file{requirements-lock.txt} and the study matrix in \file{configs/experiments.yaml} \cite{phase3}.
+
+\subhead{From raw inputs to a local result}
+From the project root, install the recorded dependencies in a compatible Python environment. The following commands exercise the regression suite and a small independent smoke study. The smoke run generates its own artifacts without requiring the frozen study configuration.
+\begin{verbatim}
+python -m pip install -r requirements-lock.txt
+python prepare_tracks.py
+python -m pytest -q
+python run_experiments.py --smoke --workers 2 --resume
+python run_experiments.py --smoke --validate
+\end{verbatim}
+The full study additionally depends on its frozen configuration and compatible source and data hashes. Figure~\ref{fig:speed} can be regenerated with the supplied \file{make_figures.py} by passing the repository root as its sole argument. For playback, the application precomputes each segment duration and its cumulative finish time. At a given elapsed time it locates the active segment by binary search, interpolates position and speed between its endpoints, and clamps each car at its own finish. This ties the animation to the same segment times used to calculate the lap.
+
+\subhead{Study reconstruction}
+The batch runner stores genes and best-so-far histories in separate NPZ files. Each run's JSON record links these files to its configuration and checksums. Validation checks budget accounting, increasing evaluation counts, nonincreasing best-so-far values, and reconstruction of the saved objective and feasible lap time with relative tolerance $10^{-10}$ and absolute tolerance $10^{-9}$. With compatible complete bundles, \file{run_experiments.py --validate} checks the matrix, \file{validate_phase3.py} also checks the frozen selection and baselines, and \file{stats.py} creates the summary and significance tables. A full resume reused all 280 completed runs \cite{phase3}.
+
+\begingroup\small
+\begin{thebibliography}{9}\raggedright\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\bibitem{data} TUM Institute of Automotive Technology. \emph{Racetrack Database}. Spielberg and Monza circuit geometry. Project provenance recorded in \file{data/provenance.json}. \url{https://github.com/TUMFTM/racetrack-database}.
+\bibitem{code} AL-2002 project team. \emph{ApexLine Lab}. Working tree based on revision \file{8a1c9a5}. Numerical definitions in \file{track.py}, \file{vehicle.py}, \file{fitness.py} and \file{constraints.py}.
+\bibitem{phase1} Project team. \emph{Phase 1 validation}. Analytical and real-track checks. \file{docs/phase1_validation.md}.
+\bibitem{phase2} Project team. \emph{Phase 2 validation}. Physical optimisation and calibration. \file{docs/phase2_validation.md}.
+\bibitem{phase3} Project team. \emph{Phase 3 validation}. Experimental design, summary tables and statistical comparisons. \file{docs/phase3_validation.md}.
+\bibitem{phase4} Project team. \emph{Phase 4 validation}. Application architecture and functional checks. \file{docs/phase4_validation.md}.
+\end{thebibliography}\endgroup
+\end{document}
+

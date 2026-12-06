@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
-import experiment_runner as module
-from experiment_runner import ExperimentRunner
+from experiments import experiment_runner as module
+from experiments.experiment_runner import ExperimentRunner
 
 
 def test_resume_partial_corrupt_and_changed_configuration(experiment_config):

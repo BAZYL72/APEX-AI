@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 from scipy.stats import mannwhitneyu
-from stats import summarize, significance, ALPHA
+from experiments.stats import summarize, significance, ALPHA
 
 
 def frame():

@@ -1,7 +1,7 @@
 """Test-only surrogate for geometry rejection and evaluation-count contracts."""
 
 import numpy as np
-from track import Track
+from apexline.track import Track
 
 
 class StubFitness:

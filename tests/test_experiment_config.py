@@ -1,7 +1,7 @@
 from copy import deepcopy
 import pytest
-from experiment_config import read_experiment_config, OPERATORS
-from experiment_runner import ExperimentRunner
+from experiments.experiment_config import read_experiment_config, OPERATORS
+from experiments.experiment_runner import ExperimentRunner
 
 @pytest.mark.parametrize('key,value', [('budget',0),('budget',True),('parallel_workers',0),('n_control_points',2),('final_seeds',[100]),('final_seeds',[1,1]),('tracks',['unknown']),('methods',['GA']),('constraint_mode','unknown')])
 def test_bad_config(experiment_config,key,value):

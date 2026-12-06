@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
-from track import Track, Path
+from apexline.track import Track, Path
 from surrogate_fitness import StubFitness
-from optimisers.base import Optimiser
+from apexline.optimisers.base import Optimiser
 
 
 def test_track_contract_shapes_and_centreline():

@@ -1,6 +1,6 @@
 import pytest
-from experiment_runner import ExperimentRunner
-from stats import analyze
+from experiments.experiment_runner import ExperimentRunner
+from experiments.stats import analyze
 
 
 def test_real_track_all_studies_and_analysis(experiment_config,tmp_path):

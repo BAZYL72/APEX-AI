@@ -1,12 +1,12 @@
 ﻿from dataclasses import replace
 import numpy as np
 import pytest
-from data_loader import get_track
-from preprocess import preprocess_track
-from prepare_tracks import track_from_frame
-from test_tracks import create_circle_track, create_straight_track
-from track import Path
-from vehicle import VehicleModel
+from apexline.data_loader import get_track
+from apexline.preprocess import preprocess_track
+from apexline.prepare_tracks import track_from_frame
+from apexline.test_tracks import create_circle_track, create_straight_track
+from apexline.track import Path
+from apexline.vehicle import VehicleModel
 
 
 def centre(track):

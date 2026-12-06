@@ -1,5 +1,5 @@
 import numpy as np
-from experiment_runner import ExperimentRunner
+from experiments.experiment_runner import ExperimentRunner
 
 
 def test_serial_parallel_exact_reproducibility(experiment_config, tmp_path):

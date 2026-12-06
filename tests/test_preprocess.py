@@ -1,9 +1,9 @@
 ﻿import numpy as np
 import pandas as pd
 import pytest
-from data_loader import COLUMNS, get_track
-from preprocess import preprocess_track
-from track import geometry
+from apexline.data_loader import COLUMNS, get_track
+from apexline.preprocess import preprocess_track
+from apexline.track import geometry
 
 
 @pytest.mark.parametrize('name', ['monza', 'spielberg'])
